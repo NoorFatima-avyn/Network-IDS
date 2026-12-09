@@ -1,0 +1,12 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+# Project runtime files
+database/ids.db
+logs/*
+!logs/.gitkeep
+# Editor / OS
+.vscode/
+.DS_Store

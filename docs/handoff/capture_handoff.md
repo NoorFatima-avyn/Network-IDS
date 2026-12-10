@@ -1,5 +1,5 @@
 # Capture Module Handoff Document
-Version: 1.0 | Date: 2026-12-10 | Author: Noor Fatima (f25607145) | Read by: Malaika Sajjad (detection), Muhammad Abdullah Khan (backend)
+Version: 1.1 | Date: 2026-12-10 | Author: Noor Fatima (f25607145) | Read by: Malaika Sajjad (detection), Muhammad Abdullah Khan (backend)
 
 ## 1. Purpose and scope
 Captures live IPv4 TCP, UDP and ICMP packets from a network interface, turns each one into a **packet record** (a Python dict), and gives it to your code through a callback. It also keeps running statistics (totals, protocol split, direction split, packets per second, top source IPs).
@@ -35,7 +35,7 @@ Raw packets from the network interface, filtered by the BPF filter `tcp or udp o
   "protocol": "TCP", "src_port": 51234, "dst_port": 443, "size": 74,
   "tcp_flags": "S", "direction": "outgoing" }
 ```
-Field rules: `protocol` is "TCP", "UDP" or "ICMP". Ports are `null` for ICMP. `tcp_flags` is `null` unless TCP (S=SYN, A=ACK, F=FIN, R=RST, P=PSH). `direction` is "incoming", "outgoing" or "other". Full table in `docs/design/packet_spec.md`.
+Field rules: `size` is the whole frame in bytes including the Ethernet header (same as Wireshark's Length column). `protocol` is "TCP", "UDP" or "ICMP". Ports are `null` for ICMP. `tcp_flags` is `null` unless TCP (S=SYN, A=ACK, F=FIN, R=RST, P=PSH). `direction` is "incoming", "outgoing" or "other". Full table in `docs/design/packet_spec.md`.
 
 **Statistics snapshot**, from `monitor.snapshot()`:
 ```json
@@ -88,9 +88,13 @@ Scapy (>= 2.5). Npcap on Windows. Python standard library only otherwise.
 - On a machine with several adapters (Wi-Fi, VPN, virtual), set `interface` and `local_ips` explicitly, because auto-detect may pick the wrong one and `direction` would come out as "other".
 - `direction` is "other" for packets that neither start nor end at this machine.
 - Timestamps have one-second precision.
-- Live comparison against Wireshark: **not recorded yet** (to be added to this document by Noor).
+- `size` can be larger than 1514 bytes (seen up to about 42,000) because Windows network adapters merge or split packets in hardware (offloading) before Scapy sees them. Do not treat a very large size as an attack.
+- Normal browsing produces a lot of packets: about 3,300 packets in 15 seconds (peaks above 400 per second), almost all from one or two servers. Detection rules based on raw packet counts per source (for example "more than 500 packets in 10 seconds") would fire on ordinary downloads. Use SYN counts, distinct ports or distinct hosts instead, or raise the numbers, and ignore the machine's own IP as a source for rate rules.
+- Broadcast packets from other devices on the network (for example UDP 24821 and NetBIOS ports 137/138) are captured with `direction` = "other".
+- Live check on 2026-12-10 (Windows, Wi-Fi, Npcap): the local IP was detected correctly, TCP and UDP records were produced with correct IPs, ports, sizes and directions, and the same kinds of packets (for example 194-byte UDP broadcasts, 55-byte TCP keep-alives) appear in Wireshark with the same lengths. Wireshark showed 0 dropped packets. **Still to record:** ICMP (the first ping ran after the capture ended) and an exact packet-count comparison over the same time window.
 
 ## 11. Change log
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-10 | First version |
+| 1.1 | 2026-12-10 | Added live-check results, size note, and traffic-volume warning |

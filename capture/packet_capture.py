@@ -3,12 +3,15 @@
 Turns raw Scapy packets into the shared packet record described in
 docs/design/packet_spec.md and hands each record to a callback.
 Needs administrator/root rights (and Npcap on Windows) to sniff."""
+import logging
 import socket
 from datetime import datetime
 
 from scapy.all import AsyncSniffer, IP, TCP, UDP, ICMP
 
 import config
+
+log = logging.getLogger(__name__)
 
 
 def detect_local_ips():
@@ -59,20 +62,34 @@ class PacketCapture:
         self.bpf_filter = bpf_filter or c["bpf_filter"]
         self.local_ips = local_ips or c["local_ips"] or detect_local_ips()
         self._sniffer = None
+        self._callback = None
+        self.error_count = 0      # packets whose processing or callback raised an error
+        self.last_error = None    # text of the most recent error
 
     @property
     def is_running(self):
         return self._sniffer is not None and self._sniffer.running
 
+    def _handle(self, pkt):
+        """Called by Scapy for every packet. An error here must never stop the capture."""
+        try:
+            rec = packet_to_record(pkt, self.local_ips)
+            if rec:
+                self._callback(rec)
+        except Exception as exc:
+            self.error_count += 1
+            self.last_error = repr(exc)
+            if self.error_count <= 5 or self.error_count % 1000 == 0:
+                log.exception("Packet handling failed (%d so far); capture continues", self.error_count)
+
     def start(self, callback):
         if self.is_running:
             return
-        def handle(pkt):
-            rec = packet_to_record(pkt, self.local_ips)
-            if rec:
-                callback(rec)
+        self._callback = callback
+        self.error_count = 0
+        self.last_error = None
         self._sniffer = AsyncSniffer(iface=self.interface, filter=self.bpf_filter,
-                                     prn=handle, store=False)
+                                     prn=self._handle, store=False)
         self._sniffer.start()
 
     def stop(self):

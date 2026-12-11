@@ -3,7 +3,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from scapy.all import IP, TCP, UDP, ICMP, ARP, Ether
-from capture.packet_capture import packet_to_record
+from capture.packet_capture import packet_to_record, PacketCapture
 from capture.traffic_monitor import TrafficMonitor
 
 LOCAL = ["192.168.1.10"]
@@ -36,6 +36,18 @@ def test_monitor_counts():
     assert s["total_packets"] == 3
     assert s["protocol_distribution"] == {"TCP": 2, "UDP": 0, "ICMP": 1}
     assert s["top_sources"][0] == {"ip": "1.1.1.1", "packets": 2}
+
+def test_callback_error_does_not_stop_capture():
+    cap = PacketCapture(local_ips=LOCAL)
+    got = []
+    def bad(rec): raise ValueError("boom")
+    pkt = IP(src="192.168.1.10", dst="8.8.8.8") / TCP(sport=1, dport=443)
+    cap._callback = bad
+    cap._handle(pkt); cap._handle(pkt)
+    assert cap.error_count == 2 and "boom" in cap.last_error
+    cap._callback = got.append
+    cap._handle(pkt)                      # capture still works after errors
+    assert len(got) == 1 and got[0]["dst_port"] == 443
 
 if __name__ == "__main__":
     for name, fn in list(globals().items()):

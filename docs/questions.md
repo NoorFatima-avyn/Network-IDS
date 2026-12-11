@@ -7,3 +7,5 @@ Write questions here instead of asking in chat. The author answers by **updating
 ## Sign-offs
 | Document | Reader | Result ("ready" or what is missing) | Date |
 |---|---|---|---|
+
+Proposed - see docs/design/integration_answers.md

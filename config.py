@@ -15,8 +15,32 @@ CAPTURE = {
 DETECTION = {}
 
 # ---------------- BACKEND (owner: Abdullah) ----------------
-# Flask host/port, database path, packet retention go here.
-BACKEND = {}
+BACKEND = {
+    "host": "127.0.0.1",
+    "port": 5000,
+    "debug": False,
+
+    # Database
+    "database_path": "database/ids.db",
+
+    # Packet storage
+    "packet_retention_limit": 50000,
+    "queue_max_size": 10000,
+
+    # Batch processing
+    "batch_size": 100,
+    "batch_flush_interval": 1,
+
+    # Shutdown
+    "shutdown_timeout": 10,
+
+    # Recovery
+    "recovery_retry_interval": 5,
+
+    # Cleanup
+    "cleanup_interval": 60,
+}
+
 
 # ---------------- FRONTEND (owner: Warisha) ----------------
 # Refresh interval and API address live in frontend/static/js (see her handoff doc).

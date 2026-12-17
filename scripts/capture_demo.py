@@ -11,6 +11,7 @@ from capture.traffic_monitor import TrafficMonitor
 
 mon = TrafficMonitor()
 icmp_dirs = Counter()
+icmp_types = Counter()
 shown = 0
 
 def on_packet(rec):
@@ -19,10 +20,12 @@ def on_packet(rec):
     is_icmp = rec["protocol"] == "ICMP"
     if is_icmp:
         icmp_dirs[rec["direction"]] += 1
+        icmp_types[(rec["direction"], rec["icmp_type"])] += 1
     if is_icmp or shown < 15:
         shown += 1 if not is_icmp else 0
         print(rec["timestamp"], rec["direction"][:3], rec["protocol"],
-              f'{rec["src_ip"]}:{rec["src_port"]} -> {rec["dst_ip"]}:{rec["dst_port"]}', rec["size"])
+              f'{rec["src_ip"]}:{rec["src_port"]} -> {rec["dst_ip"]}:{rec["dst_port"]}', rec["size"],
+              ("icmp_type=" + str(rec["icmp_type"])) if is_icmp else "")
 
 cap = PacketCapture()
 print("Local IPs:", cap.local_ips, "| capturing 15 s (a 4-packet ping starts in 2 s)...")
@@ -38,3 +41,4 @@ print("\n--- statistics ---")
 for k, v in snap.items():
     print(f"{k}: {v}")
 print("\nICMP by direction:", dict(icmp_dirs), "(expected: outgoing 4, incoming 4)")
+print("ICMP by (direction, type):", dict(icmp_types), "(expected: ('outgoing', 8): 4 echo requests, ('incoming', 0): 4 echo replies)")

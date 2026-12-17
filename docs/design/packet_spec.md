@@ -12,6 +12,7 @@ Every captured packet becomes one record. Detection (Malaika) and Backend (Abdul
 | dst_port | int or null | 443 | null for ICMP |
 | size | int | 74 | bytes of the whole frame including the Ethernet header (same as the Length column in Wireshark). Can exceed 1514 on some adapters because of offloading |
 | tcp_flags | string or null | "S" | Scapy flag letters (S=SYN, A=ACK, F=FIN, R=RST, P=PSH); null if not TCP |
+| icmp_type | int or null | 8 | ICMP only: 8 = echo request (ping), 0 = echo reply. null for TCP and UDP |
 | direction | string | "outgoing" | "incoming", "outgoing" or "other", decided from this machine's IP |
 
 Not captured: IPv6, ARP, and other protocols (ignored on purpose).

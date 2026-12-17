@@ -20,6 +20,15 @@ def test_udp_incoming():
 def test_icmp_has_no_ports():
     r = packet_to_record(IP(src="192.168.1.55", dst="192.168.1.10") / ICMP(), LOCAL)
     assert r["protocol"] == "ICMP" and r["src_port"] is None
+    assert r["icmp_type"] == 8            # default ICMP() is an echo request
+
+def test_icmp_echo_reply_type():
+    r = packet_to_record(IP(src="8.8.8.8", dst="192.168.1.10") / ICMP(type=0), LOCAL)
+    assert r["icmp_type"] == 0 and r["direction"] == "incoming"
+
+def test_non_icmp_has_no_icmp_type():
+    r = packet_to_record(IP(src="192.168.1.10", dst="8.8.8.8") / TCP(flags="S"), LOCAL)
+    assert r["icmp_type"] is None
 
 def test_other_direction():
     r = packet_to_record(IP(src="1.1.1.1", dst="2.2.2.2") / TCP(), LOCAL)

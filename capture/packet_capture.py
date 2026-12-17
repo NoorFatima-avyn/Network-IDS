@@ -35,7 +35,7 @@ def packet_to_record(pkt, local_ips):
         "timestamp": datetime.fromtimestamp(float(pkt.time)).isoformat(timespec="seconds"),
         "src_ip": ip.src, "dst_ip": ip.dst,
         "protocol": None, "src_port": None, "dst_port": None,
-        "size": len(pkt), "tcp_flags": None, "direction": "other",
+        "size": len(pkt), "tcp_flags": None, "icmp_type": None, "direction": "other",
     }
     if TCP in pkt:
         rec.update(protocol="TCP", src_port=pkt[TCP].sport, dst_port=pkt[TCP].dport,
@@ -44,6 +44,7 @@ def packet_to_record(pkt, local_ips):
         rec.update(protocol="UDP", src_port=pkt[UDP].sport, dst_port=pkt[UDP].dport)
     elif ICMP in pkt:
         rec["protocol"] = "ICMP"
+        rec["icmp_type"] = int(pkt[ICMP].type)   # 8 = echo request, 0 = echo reply
     else:
         return None
     if ip.src in local_ips:

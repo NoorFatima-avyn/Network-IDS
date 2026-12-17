@@ -1,5 +1,5 @@
 # Capture Module Handoff Document
-Version: 1.1 | Date: 2026-12-10 | Author: Noor Fatima (f25607145) | Read by: Malaika Sajjad (detection), Muhammad Abdullah Khan (backend)
+Version: 1.3 | Date: 2026-12-10 | Author: Noor Fatima (f25607145) | Read by: Malaika Sajjad (detection), Muhammad Abdullah Khan (backend)
 
 ## 1. Purpose and scope
 Captures live IPv4 TCP, UDP and ICMP packets from a network interface, turns each one into a **packet record** (a Python dict), and gives it to your code through a callback. It also keeps running statistics (totals, protocol split, direction split, packets per second, top source IPs).
@@ -33,9 +33,9 @@ Raw packets from the network interface, filtered by the BPF filter `tcp or udp o
 ```json
 { "timestamp": "2026-12-10T10:15:42", "src_ip": "192.168.1.10", "dst_ip": "142.250.1.1",
   "protocol": "TCP", "src_port": 51234, "dst_port": 443, "size": 74,
-  "tcp_flags": "S", "direction": "outgoing" }
+  "tcp_flags": "S", "icmp_type": null, "direction": "outgoing" }
 ```
-Field rules: `size` is the whole frame in bytes including the Ethernet header (same as Wireshark's Length column). `protocol` is "TCP", "UDP" or "ICMP". Ports are `null` for ICMP. `tcp_flags` is `null` unless TCP (S=SYN, A=ACK, F=FIN, R=RST, P=PSH). `direction` is "incoming", "outgoing" or "other". Full table in `docs/design/packet_spec.md`.
+Field rules: `size` is the whole frame in bytes including the Ethernet header (same as Wireshark's Length column). `protocol` is "TCP", "UDP" or "ICMP". Ports are `null` for ICMP. `tcp_flags` is `null` unless TCP (S=SYN, A=ACK, F=FIN, R=RST, P=PSH). A new connection attempt is exactly `"S"`; `"SA"` is the reply (SYN-ACK), so count only `"S"` for SYN-flood detection. `icmp_type` is `null` unless ICMP: 8 = echo request (ping), 0 = echo reply. Count only type 8 for ICMP-flood and ping-sweep rules. `direction` is "incoming", "outgoing" or "other". Full table in `docs/design/packet_spec.md`.
 
 **Statistics snapshot**, from `monitor.snapshot()`:
 ```json
@@ -63,9 +63,11 @@ capture.start(on_packet)     # returns immediately
 capture.is_running           # True while sniffing
 monitor.snapshot()           # dict for /api/stats
 capture.stop()
+capture.error_count          # number of packets whose processing or callback raised an error
+capture.last_error           # text of the latest error, or None
 monitor.reset()              # clears the statistics
 ```
-**Important for callers:** the callback runs on a background thread for every packet, so keep it fast. Do **not** write to the database inside it (put records in a `queue.Queue` and write in batches). Calling `start()` twice does nothing the second time.
+**Important for callers:** the callback runs on a background thread for every packet, so keep it fast. Do **not** write to the database inside it (put records in a `queue.Queue` and write in batches). Calling `start()` twice does nothing the second time. If your callback raises an exception, the capture **keeps running**: the error is logged, `capture.error_count` goes up and `capture.last_error` holds the message, so the backend can store it as an event.
 
 ## 7. Configuration options (`config.py` -> `CAPTURE`)
 | Setting | Default | Meaning |
@@ -98,3 +100,12 @@ Scapy (>= 2.5). Npcap on Windows. Python standard library only otherwise.
 |---|---|---|
 | 1.0 | 2026-12-10 | First version |
 | 1.1 | 2026-12-10 | Added live-check results, size note, and traffic-volume warning |
+| 1.3 | 2026-12-14 | Added `icmp_type` to the packet record (requested by detection) and guidance for SYN and ICMP rules |
+| 1.2 | 2026-12-10 | Callback errors no longer stop capture (error_count, last_error); added section 12 with answers to Abdullah's questions; timestamp storage rule |
+
+## 12. Answers to the backend's questions (Abdullah, 2026-12-10)
+**Timestamps.** Store the `timestamp` string exactly as received (ISO 8601, local time of the capture machine, no timezone offset) in a TEXT column. Everything runs on one machine, so a timezone adds nothing, and strings in this format sort correctly. Time windows in the detection engine can be built from this field because one-second precision is enough for windows of 5 to 10 seconds.
+
+**Callback errors.** The capture keeps running. Each failed packet is counted in `capture.error_count`, the latest message is in `capture.last_error`, and the first few errors are written to the log. The backend should check these values (for example when answering `/api/status`) and store a "capture error" event when the count goes up.
+
+**Wireshark validation and readiness.** Done so far: local IP detection, TCP and UDP records (IPs, ports, sizes, direction) checked against Wireshark on 2026-12-10, 0 dropped packets. Still open: the ICMP check (ping run during capture) and an exact packet-count comparison over the same time window. The interface (`start(callback)`, `stop()`, `is_running`, `snapshot()`, `reset()`, `error_count`, `last_error`) and the packet record will not change, so **the backend and detection can integrate now**. Final sign-off as "ready" comes when the two open checks are recorded here.

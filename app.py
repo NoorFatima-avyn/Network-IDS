@@ -6,7 +6,7 @@ from config import BACKEND
 from database.database import initialize_database
 from backend.routes import api
 from backend.monitoring import MonitoringManager
-
+from detection.detection_engine import DetectionEngine
 
 logging.basicConfig(
     level=logging.INFO,
@@ -20,7 +20,8 @@ def create_app():
 
     initialize_database()
 
-    manager = MonitoringManager()
+    detection_engine = DetectionEngine()
+    manager = MonitoringManager(detection_engine=detection_engine)
 
     app.extensions["monitoring_manager"] = manager
 
@@ -35,10 +36,10 @@ def create_app():
             "api": "/api"
         })
 
-    @app.errorhandler(404)
-    def not_found(error):
+        @app.errorhandler(404)
+        def not_found(error):
 
-        return jsonify({
+          return jsonify({
             "error": "Resource not found."
         }), 404
 

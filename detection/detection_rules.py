@@ -63,8 +63,8 @@ class DetectionRules:
         src = packet.get("src_ip")
         flags = packet.get("tcp_flags") or ""
 
-        if not src or "S" not in str(flags) or "A" in str(flags):
-            return None
+        if not src or str(flags) != "S":
+          return None
 
         settings = DETECTION["syn_flood"]
         now = self.get_time(packet)
@@ -92,6 +92,9 @@ class DetectionRules:
     def detect_icmp_flood(self, packet):
         if packet.get("protocol") != "ICMP":
             return None
+
+        if packet.get("icmp_type") != 8:
+           return None
 
         src = packet.get("src_ip")
 
@@ -125,6 +128,8 @@ class DetectionRules:
         if packet.get("protocol") != "ICMP":
             return None
 
+        if packet.get("icmp_type") != 8:
+         return None
         src = packet.get("src_ip")
         dst = packet.get("dst_ip")
 

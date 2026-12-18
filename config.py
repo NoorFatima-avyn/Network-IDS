@@ -12,7 +12,36 @@ CAPTURE = {
 
 # ---------------- DETECTION (owner: Malaika) ----------------
 # Rule thresholds, time windows and severities go here.
-DETECTION = {}
+# ---------------- DETECTION (owner: Malaika) ----------------
+# Rule thresholds and time windows.
+DETECTION = {
+    "port_scan": {
+        "window": 10,
+        "threshold": 10
+    },
+    "syn_flood": {
+        "window": 5,
+        "threshold": 100
+    },
+    "icmp_flood": {
+        "window": 5,
+        "threshold": 50
+    },
+    "ping_sweep": {
+        "window": 10,
+        "threshold": 10
+    },
+    "high_traffic": {
+        "window": 5,
+        "threshold": 2500
+    },
+    "sensitive_ports": [
+        21, 22, 23, 25, 53,
+        80, 135, 139, 443, 445,
+        3306, 3389, 5432, 8080
+    ],
+    "alert_cooldown": 30
+}
 
 # ---------------- BACKEND (owner: Abdullah) ----------------
 BACKEND = {

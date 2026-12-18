@@ -1,0 +1,223 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network IDS Dashboard</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <div class="dashboard">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <h2>🛡️ Network IDS</h2>
+
+            <nav>
+                <a href="#overview">Overview</a>
+                <a href="#traffic">Live Traffic</a>
+                <a href="#alerts">Intrusion Alerts</a>
+                <a href="#events">Event Logs</a>
+                <a href="#history">Traffic History</a>
+            </nav>
+
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <header>
+                <h1>Network Security Dashboard</h1>
+                <p>Monitor network activity and detect intrusions.</p>
+            </header>
+
+            <!-- Monitoring Controls -->
+            <section id="overview">
+
+                <h2>Monitoring Status</h2>
+
+                <div class="monitor-box">
+                    <span id="status">Checking status...</span>
+
+                    <button id="startBtn">Start Monitoring</button>
+                    <button id="stopBtn">Stop Monitoring</button>
+                </div>
+
+                <!-- Statistics -->
+                <h2>Network Statistics</h2>
+
+                <div class="stats-container">
+
+                    <div class="stat-card">
+                        <h3>Total Packets</h3>
+                        <p id="totalPackets">0</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <h3>Packets Per Second</h3>
+                        <p id="packetsPerSecond">0</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <h3>TCP Packets</h3>
+                        <p id="tcpPackets">0</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <h3>UDP Packets</h3>
+                        <p id="udpPackets">0</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <h3>ICMP Packets</h3>
+                        <p id="icmpPackets">0</p>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Live Traffic -->
+            <section id="traffic">
+
+                <h2>Live Network Traffic</h2>
+
+                <label for="protocolFilter">Protocol:</label>
+
+                <select id="protocolFilter">
+                    <option value="All">All</option>
+                    <option value="TCP">TCP</option>
+                    <option value="UDP">UDP</option>
+                    <option value="ICMP">ICMP</option>
+                </select>
+
+                <label for="directionFilter">Direction:</label>
+
+                <select id="directionFilter">
+                    <option value="All">All</option>
+                    <option value="Incoming">Incoming</option>
+                    <option value="Outgoing">Outgoing</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Source IP</th>
+                            <th>Destination IP</th>
+                            <th>Protocol</th>
+                            <th>Size</th>
+                            <th>Direction</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="packetTable">
+                        <tr>
+                            <td colspan="6">No packets yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+            </section>
+
+            <!-- Intrusion Alerts -->
+            <section id="alerts">
+
+                <h2>Intrusion Alerts</h2>
+
+                <label for="severityFilter">Severity:</label>
+
+                <select id="severityFilter">
+                    <option value="All">All</option>
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                </select>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Severity</th>
+                            <th>Alert Type</th>
+                            <th>Source IP</th>
+                            <th>Destination IP</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="alertTable">
+                        <tr>
+                            <td colspan="5">No alerts yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <button id="loadMoreAlerts">Load More</button>
+
+            </section>
+
+            <!-- Event Logs -->
+            <section id="events">
+
+                <h2>Event Logs</h2>
+
+                <input
+                    type="text"
+                    id="eventSearch"
+                    placeholder="Search events..."
+                >
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Kind</th>
+                            <th>Type</th>
+                            <th>Severity</th>
+                            <th>Source IP</th>
+                            <th>Message</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="eventTable">
+                        <tr>
+                            <td colspan="6">No events available.</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <button id="previousPage">Previous</button>
+                <button id="nextPage">Next</button>
+
+            </section>
+
+            <!-- Traffic History -->
+            <section id="history">
+
+                <h2>Network Traffic History</h2>
+
+                <canvas id="trafficChart"></canvas>
+
+            </section>
+
+            <p id="errorMessage"></p>
+
+        </main>
+
+    </div>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Dashboard JavaScript -->
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+</body>
+</html>

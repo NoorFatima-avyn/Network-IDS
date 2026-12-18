@@ -103,6 +103,19 @@ class BackendWorker:
         if packet["protocol"] not in ("TCP", "UDP", "ICMP"):
             raise ValueError("Unsupported packet protocol.")
 
+        icmp_type = packet.get("icmp_type")
+
+        if icmp_type is not None:
+            if packet["protocol"] != "ICMP":
+                raise ValueError("ICMP type is only valid for ICMP packets.")
+
+            if (
+                isinstance(icmp_type, bool)
+                or not isinstance(icmp_type, int)
+                or not 0 <= icmp_type <= 255
+            ):
+                raise ValueError("Invalid ICMP type.")
+
         if packet["direction"] not in (
             "incoming", "outgoing", "other"
         ):

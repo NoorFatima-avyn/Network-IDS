@@ -66,10 +66,22 @@ def initialize_database():
                 dst_port INTEGER,
                 size INTEGER NOT NULL,
                 tcp_flags TEXT,
+                icmp_type INTEGER,
                 direction TEXT NOT NULL
                     CHECK(direction IN ('incoming', 'outgoing', 'other'))
             )
         """)
+
+        # BACKWARD-COMPATIBLE MIGRATION
+        packet_columns = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(packets)").fetchall()
+        }
+
+        if "icmp_type" not in packet_columns:
+            conn.execute(
+                "ALTER TABLE packets ADD COLUMN icmp_type INTEGER"
+            )
 
         # ALERTS TABLE
         conn.execute("""
@@ -156,9 +168,9 @@ def insert_packets_batch(packets):
     query = """
         INSERT INTO packets (
             timestamp, src_ip, dst_ip, protocol,
-            src_port, dst_port, size, tcp_flags, direction
+            src_port, dst_port, size, tcp_flags, icmp_type, direction
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """
 
     values = [
@@ -171,6 +183,7 @@ def insert_packets_batch(packets):
             packet["dst_port"],
             packet["size"],
             packet["tcp_flags"],
+            packet.get("icmp_type"),
             packet["direction"]
         )
         for packet in packets
@@ -256,9 +269,9 @@ def insert_monitoring_batch(packets, alerts):
     packet_query = """
         INSERT INTO packets (
             timestamp, src_ip, dst_ip, protocol,
-            src_port, dst_port, size, tcp_flags, direction
+            src_port, dst_port, size, tcp_flags, icmp_type, direction
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """
 
     alert_query = """
@@ -279,6 +292,7 @@ def insert_monitoring_batch(packets, alerts):
             packet["dst_port"],
             packet["size"],
             packet["tcp_flags"],
+            packet.get("icmp_type"),
             packet["direction"]
         )
         for packet in packets

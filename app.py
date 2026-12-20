@@ -1,5 +1,6 @@
 
 import logging
+from pathlib import Path
 
 from flask import Flask, jsonify, render_template
 
@@ -9,6 +10,7 @@ from backend.routes import api
 from backend.monitoring import MonitoringManager
 from detection.detection_engine import DetectionEngine
 
+project_dir = Path(__file__).resolve().parent
 
 logging.basicConfig(
     level=logging.INFO,
@@ -17,11 +19,10 @@ logging.basicConfig(
 
 
 def create_app():
-
     app = Flask(
         __name__,
-        template_folder="frontend/templates",
-        static_folder="frontend/static"
+        template_folder=str(project_dir / "frontend" / "templates"),
+        static_folder=str(project_dir / "frontend" / "static")
     )
 
     initialize_database()
@@ -50,8 +51,19 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(
-        host=BACKEND.get("host", "127.0.0.1"),
-        port=BACKEND.get("port", 5000),
-        debug=False
-    )
+    manager = app.extensions["monitoring_manager"]
+
+    try:
+        app.run(
+            host=BACKEND["host"],
+            port=BACKEND["port"],
+            debug=False,
+            use_reloader=False
+        )
+
+    finally:
+        if not manager.stop():
+            logging.critical(
+                "Application shutdown incomplete. "
+                "Backend worker is still processing pending data."
+            )

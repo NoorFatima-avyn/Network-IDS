@@ -242,4 +242,4 @@ class MonitoringManager:
     def get_stats(self):
 
         return self.traffic_monitor.snapshot()
-    
+

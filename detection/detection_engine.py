@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from detection.detection_rules import DetectionRules
 from config import DETECTION
